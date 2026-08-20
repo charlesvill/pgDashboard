@@ -2,12 +2,34 @@
   "name": "pgdashboard",
   "version": "1.0.0",
   "description": "",
+  "keywords": [],
+  "homepage": "https://github.com/charlesvill/pgDashboard-Server#readme",
+  "bugs": {
+    "url": "https://github.com/charlesvill/pgDashboard-Server/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/charlesvill/pgDashboard-Server.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.9.1",
+    "dotenv": "^17.4.2",
+    "jiti": "^2.4.2",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@prisma/client": "^7.9.1",
+    "@types/node": "^26.2.0",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.9.1",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
 }

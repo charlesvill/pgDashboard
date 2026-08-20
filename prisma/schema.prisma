@@ -1,0 +1,186 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TaskStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum OffsetType {
+  CALENDAR_DAYS
+  SCHOOL_DAYS
+}
+
+enum RelativeType {
+  BEFORE_MEETING
+  AFTER_MEETING
+  DAY_OF
+}
+
+model User {
+  id               Int        @id @default(autoincrement())
+  username         String     @unique
+  firstName        String
+  lastName         String?
+  hash             String
+  userType         String
+  accountCreatedAt DateTime   @default(now())
+  caseloads        Caseload[]
+}
+
+model Student {
+  id            Int                  @id @default(autoincrement())
+  firstName     String
+  lastName      String
+  ssid          Int                  @unique
+  districtId    Int
+  district      District             @relation(fields: [districtId], references: [id])
+  meetings      Meeting[]
+  eligibilities StudentEligibility[]
+  services      StudentService[]
+  caseload      Caseload?            @relation(fields: [caseloadId], references: [id])
+  caseloadId    Int?
+}
+
+model Eligibility {
+  id          Int                  @id @default(autoincrement())
+  name        String               @unique
+  description String?
+  students    StudentEligibility[]
+}
+
+model StudentEligibility {
+  studentId     Int
+  eligibilityId Int
+
+  student     Student     @relation(fields: [studentId], references: [id])
+  eligibility Eligibility @relation(fields: [eligibilityId], references: [id])
+
+  @@id([studentId, eligibilityId])
+}
+
+model Service {
+  id          Int              @id @default(autoincrement())
+  name        String
+  description String?
+  students    StudentService[]
+}
+
+model StudentService {
+  studentId Int
+  serviceId Int
+
+  student Student @relation(fields: [studentId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@id([studentId, serviceId])
+}
+
+model Caseload {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(255)
+  createdAt DateTime  @default(now())
+  user      User?     @relation(fields: [userId], references: [id])
+  userId    Int?
+  students  Student[]
+}
+
+model District {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  selpa    String    @unique
+  students Student[]
+  ruleSets RuleSet[]
+}
+
+model RuleSet {
+  id           Int                  @id @default(autoincrement())
+  name         String
+  version      Int
+  effectiveAt  DateTime             @db.Timestamptz(6)
+  expiresAt    DateTime?            @db.Timestamptz(6)
+  districtId   Int
+  district     District             @relation(fields: [districtId], references: [id])
+  meetingTypes RuleSetMeetingType[]
+  meetings     Meeting[]
+
+  @@unique([districtId, version])
+}
+
+model MeetingType {
+  id                  Int                  @id @default(autoincrement())
+  name                String               @unique
+  description         String?
+  meetings            Meeting[]
+  ruleSetMeetingTypes RuleSetMeetingType[]
+}
+
+model RuleSetMeetingType {
+  ruleSetId     Int
+  meetingTypeId Int
+
+  ruleSet     RuleSet     @relation(fields: [ruleSetId], references: [id])
+  meetingType MeetingType @relation(fields: [meetingTypeId], references: [id])
+  taskRules   TaskRule[]
+
+  @@id([ruleSetId, meetingTypeId])
+}
+
+model TaskDefinition {
+  id          Int        @id @default(autoincrement())
+  name        String
+  description String
+  taskRules   TaskRule[]
+  tasks       Task[]
+}
+
+model TaskRule {
+  ruleSetId        Int
+  meetingTypeId    Int
+  taskDefinitionId Int
+  offset           Int
+  offsetType       OffsetType
+  relativeType     RelativeType
+
+  ruleSetMeetingType RuleSetMeetingType @relation(fields: [ruleSetId, meetingTypeId], references: [ruleSetId, meetingTypeId])
+  taskDefinition     TaskDefinition     @relation(fields: [taskDefinitionId], references: [id])
+
+  @@id([ruleSetId, meetingTypeId, taskDefinitionId])
+}
+
+model Meeting {
+  id            Int      @id @default(autoincrement())
+  meetingDate   DateTime @db.Timestamptz(6)
+  meetingTypeId Int
+  ruleSetId     Int
+  studentId     Int
+
+  meetingType MeetingType @relation(fields: [meetingTypeId], references: [id])
+  ruleSet     RuleSet     @relation(fields: [ruleSetId], references: [id])
+  student     Student     @relation(fields: [studentId], references: [id])
+  tasks       Task[]
+}
+
+model Task {
+  id               Int        @id @default(autoincrement())
+  dueDate          DateTime   @db.Timestamptz(6)
+  status           TaskStatus @default(PENDING)
+  completedAt      DateTime?  @db.Timestamptz(6)
+  meetingId        Int
+  taskDefinitionId Int
+
+  meeting        Meeting        @relation(fields: [meetingId], references: [id])
+  taskDefinition TaskDefinition @relation(fields: [taskDefinitionId], references: [id])
+}
